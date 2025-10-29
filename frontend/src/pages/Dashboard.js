@@ -1,30 +1,39 @@
-import React, { useEffect, useState } from 'react';
-import { api } from '../api';
-import { Link } from 'react-router-dom';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import React, { useEffect, useState } from "react";
+import { api } from "../api";
+import { Link } from "react-router-dom";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 
-export default function Dashboard(){
+export default function Dashboard() {
   const [campaigns, setCampaigns] = useState([]);
-  useEffect(()=>{ fetchData(); },[]);
-  const fetchData = async()=> {
+  useEffect(() => {
+    fetchData();
+  }, []);
+  const fetchData = async () => {
     try {
-      const res = await api.get('/campaigns');
+      const res = await api.get("/campaigns");
       setCampaigns(res.data || []);
-    } catch(e){
+    } catch (e) {
       // fallback to localStorage
-      const raw = localStorage.getItem('campaigns') || '[]';
+      const raw = localStorage.getItem("campaigns") || "[]";
       setCampaigns(JSON.parse(raw));
     }
   };
 
   const stats = {
-    active: campaigns.filter(c=>c.status==='Active').length,
-    sent: campaigns.reduce((s,c)=>s+(c.sent||0),0),
-    replies: campaigns.reduce((s,c)=>s+(c.replies||0),0),
-    meetings: Math.floor((campaigns.reduce((s,c)=>s+(c.replies||0),0))/3)
+    active: campaigns.filter((c) => c.status === "Active").length,
+    sent: campaigns.reduce((s, c) => s + (c.sent || 0), 0),
+    replies: campaigns.reduce((s, c) => s + (c.replies || 0), 0),
+    meetings: Math.floor(
+      campaigns.reduce((s, c) => s + (c.replies || 0), 0) / 3
+    ),
   };
-
-  const data = campaigns.slice(0,8).map((c,i)=>({ name: c.name.slice(0,8)||('C'+i), sent: c.sent||0 }));
 
   return (
     <div>
@@ -50,9 +59,9 @@ export default function Dashboard(){
 
       <div className="p-4 bg-white rounded shadow">
         <h3 className="font-semibold mb-2">Recent Sent (sample)</h3>
-        <div style={{ width: '100%', height: 240 }}>
-          <ResponsiveContainer>
-            <LineChart data={data.length?data:[{name:'No',sent:0}]}>
+        <div style={{ width: "100%", height: 240 }}>
+          <ResponsiveContainer height={240}>
+            <LineChart data={campaigns}>
               <XAxis dataKey="name" />
               <YAxis />
               <Tooltip />
@@ -61,7 +70,9 @@ export default function Dashboard(){
           </ResponsiveContainer>
         </div>
         <div className="mt-4">
-          <Link to="/campaigns" className="text-sm text-blue-600">View all campaigns →</Link>
+          <Link to="/campaigns" className="text-sm text-blue-600">
+            View all campaigns →
+          </Link>
         </div>
       </div>
     </div>

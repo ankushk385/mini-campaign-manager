@@ -1,87 +1,56 @@
 const express = require("express");
-const cors = require("cors");
 const mongoose = require("mongoose");
-const dotenv = require("dotenv");
+const cors = require("cors");
+require("dotenv").config();
 const app = express();
-dotenv.config();
-
-app.use(cors());
 app.use(express.json());
+app.use(cors());
 
-// Mongoose model
-const campaignSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  type: { type: String, enum: ["Email", "WhatsApp"], required: true },
+const MONGO_URL = process.env.MONGO_URL;
+const PORT = process.env.PORT || 5000;
+
+// MongoDB Connection
+mongoose
+  .connect(MONGO_URL, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  })
+  .then(() => console.log("✅ MongoDB connected"))
+  .catch((err) => console.error(err));
+
+// Schema
+const CampaignSchema = new mongoose.Schema({
+  name: String,
+  type: String,
   description: String,
-  status: { type: String, default: "Draft" },
+  status: { type: String, default: "Active" },
   sent: { type: Number, default: 0 },
   replies: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
 });
-const Campaign =
-  mongoose.models.Campaign || mongoose.model("Campaign", campaignSchema);
 
-// In-memory fallback store (used if no MongoDB URL provided)
-const fallbackStore = [];
-
-// Connect to MongoDB if URL provided
-const mongoUrl = process.env.MONGO_URL || "";
-if (mongoUrl) {
-  mongoose
-    .connect(mongoUrl, { useNewUrlParser: true, useUnifiedTopology: true })
-    .then(() => console.log("Connected to MongoDB"))
-    .catch((err) => console.error("MongoDB connection error:", err));
-} else {
-  console.log("No MONGO_URL provided — using in-memory fallback store");
-}
+const Campaign = mongoose.model("Campaign", CampaignSchema);
 
 // Routes
 app.get("/campaigns", async (req, res) => {
-  try {
-    if (mongoose.connection.readyState === 1) {
-      const campaigns = await Campaign.find().sort({ createdAt: -1 }).lean();
-      return res.json(campaigns);
-    } else {
-      return res.json(fallbackStore.slice().reverse());
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Server error" });
-  }
+  const campaigns = await Campaign.find();
+  res.json(campaigns);
 });
 
 app.post("/campaigns", async (req, res) => {
-  try {
-    const { name, type, description } = req.body;
-    if (!name || !type)
-      return res.status(400).json({ error: "name and type are required" });
-
-    if (mongoose.connection.readyState === 1) {
-      const c = new Campaign({ name, type, description, status: "Active" });
-      await c.save();
-      return res.status(201).json(c);
-    } else {
-      const c = {
-        _id: (Date.now() + Math.random()).toString(36),
-        name,
-        type,
-        description,
-        status: "Active",
-        sent: 0,
-        replies: 0,
-        createdAt: new Date(),
-      };
-      fallbackStore.push(c);
-      return res.status(201).json(c);
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Server error" });
-  }
+  const { name, type, description } = req.body;
+  const newCampaign = new Campaign({ name, type, description });
+  await newCampaign.save();
+  res.json({ success: true, campaign: newCampaign });
 });
 
-// Simple health route
-app.get("/", (req, res) => res.send("Mini Campaign Manager API"));
+app.post("/campaigns/:id/send", async (req, res) => {
+  const { id } = req.params;
+  const campaign = await Campaign.findById(id);
+  if (!campaign) return res.status(404).json({ error: "Campaign not found" });
+  campaign.sent += 1;
+  await campaign.save();
+  res.json({ success: true, sent: campaign.sent });
+});
 
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log("Server listening on", PORT));
+app.listen(PORT, () => console.log("🚀 Server running on port 5000"));

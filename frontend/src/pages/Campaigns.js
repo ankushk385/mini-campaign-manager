@@ -1,16 +1,18 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api } from '../api';
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../api";
 
-export default function Campaigns(){
+export default function Campaigns() {
   const [campaigns, setCampaigns] = useState([]);
-  useEffect(()=>{ load(); },[]);
-  const load = async ()=>{
+  useEffect(() => {
+    load();
+  }, []);
+  const load = async () => {
     try {
-      const res = await api.get('/campaigns');
+      const res = await api.get("/campaigns");
       setCampaigns(res.data || []);
-    } catch(e){
-      const raw = localStorage.getItem('campaigns') || '[]';
+    } catch (e) {
+      const raw = localStorage.getItem("campaigns") || "[]";
       setCampaigns(JSON.parse(raw));
     }
   };
@@ -19,7 +21,12 @@ export default function Campaigns(){
     <div>
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">Campaigns</h1>
-        <Link to="/campaigns/new" className="bg-blue-600 text-white px-4 py-2 rounded">Create New Campaign</Link>
+        <Link
+          to="/campaigns/new"
+          className="bg-blue-600 text-white px-4 py-2 rounded"
+        >
+          Create New Campaign
+        </Link>
       </div>
 
       <div className="overflow-x-auto bg-white rounded shadow">
@@ -34,16 +41,31 @@ export default function Campaigns(){
             </tr>
           </thead>
           <tbody>
-            {campaigns.map(c=>(
+            {campaigns.map((c) => (
               <tr key={c._id || c.name} className="border-t">
-                <td className="px-4 py-2"><Link to={`/campaigns/${c._id || c.name}`} className="text-blue-600">{c.name}</Link></td>
+                <td className="px-4 py-2">
+                  <Link
+                    to={`/campaigns/${c._id || c.name}`}
+                    className="text-blue-600"
+                  >
+                    {c.name}
+                  </Link>
+                </td>
                 <td className="px-4 py-2">{c.status}</td>
-                <td className="px-4 py-2">{c.sent||0}</td>
-                <td className="px-4 py-2">{c.replies||0}</td>
-                <td className="px-4 py-2">{new Date(c.createdAt).toLocaleString()}</td>
+                <td className="px-4 py-2">{c.sent || 0}</td>
+                <td className="px-4 py-2">{c.replies || 0}</td>
+                <td className="px-4 py-2">
+                  {new Date(c.createdAt).toLocaleString()}
+                </td>
               </tr>
             ))}
-            {campaigns.length===0 && <tr><td className="p-4" colSpan="5">No campaigns yet.</td></tr>}
+            {campaigns.length === 0 && (
+              <tr>
+                <td className="p-4" colSpan="5">
+                  No campaigns yet.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
